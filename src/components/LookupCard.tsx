@@ -40,6 +40,9 @@ export const LookupCard: React.FC<LookupCardProps> = ({
 
   useEffect(() => {
     inputRef.current?.focus();
+    const onWinFocus = () => inputRef.current?.focus();
+    window.addEventListener('focus', onWinFocus);
+    return () => window.removeEventListener('focus', onWinFocus);
   }, []);
 
   const activeData = result ? (dialect === 'US' ? result.us : result.uk) : null;
