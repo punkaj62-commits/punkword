@@ -78,11 +78,10 @@ function showWindow(word?: string, nearCursor = true): void {
   }
 }
 
-function hideWindow(): void {
+function hideWindow(returnFocus = true): void {
   if (mainWindow && mainWindow.isVisible()) {
-    const wasFocused = mainWindow.isFocused();
     mainWindow.hide();
-    if (process.platform === 'darwin' && wasFocused) {
+    if (process.platform === 'darwin' && returnFocus) {
       app.hide();
     }
   }
@@ -194,7 +193,7 @@ function createWindow(): void {
   mainWindow.on('blur', () => {
     const settings = settingsStore.getAll();
     if (settings.onboardingCompleted) {
-      hideWindow();
+      hideWindow(false);
     }
   });
 
