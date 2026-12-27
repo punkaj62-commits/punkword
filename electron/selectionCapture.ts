@@ -58,15 +58,13 @@ export async function captureSelectedText(): Promise<string> {
   } catch {
     return '';
   } finally {
-    // Restore original clipboard asynchronously so lookup isn't delayed
-    setTimeout(() => {
-      if (hasImage) {
-        clipboard.writeImage(previousImage);
-      } else if (previousText) {
-        clipboard.writeText(previousText);
-      } else {
-        clipboard.clear();
-      }
-    }, 60);
+    // Restore original clipboard immediately
+    if (hasImage) {
+      clipboard.writeImage(previousImage);
+    } else if (previousText) {
+      clipboard.writeText(previousText);
+    } else {
+      clipboard.clear();
+    }
   }
 }
