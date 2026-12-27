@@ -24,6 +24,20 @@ export const App: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [suggestions, setSuggestions] = useState<string[]>([]);
+  const [history, setHistory] = useState<string[]>(() => {
+    try {
+      return JSON.parse(localStorage.getItem('punkword_history') || '[]');
+    } catch {
+      return [];
+    }
+  });
+  const [pinnedWords, setPinnedWords] = useState<string[]>(() => {
+    try {
+      return JSON.parse(localStorage.getItem('punkword_pins') || '[]');
+    } catch {
+      return [];
+    }
+  });
   const [isDismissing, setIsDismissing] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -39,6 +53,12 @@ export const App: React.FC = () => {
     try {
       const data = await lookupWord(word);
       setResult(data);
+      const normalized = word.trim().toLowerCase();
+      setHistory((prev) => {
+        const next = [normalized, ...prev.filter((w) => w !== normalized)].slice(0, 25);
+        localStorage.setItem('punkword_history', JSON.stringify(next));
+        return next;
+      });
     } catch (err) {
       setResult(null);
       if (err instanceof WordNotFoundError) {
@@ -48,6 +68,17 @@ export const App: React.FC = () => {
     } finally {
       setLoading(false);
     }
+  }, []);
+
+  const togglePin = useCallback((word: string) => {
+    const clean = word.trim().toLowerCase();
+    setPinnedWords((prev) => {
+      const next = prev.includes(clean)
+        ? prev.filter((w) => w !== clean)
+        : [clean, ...prev].slice(0, 20);
+      localStorage.setItem('punkword_pins', JSON.stringify(next));
+      return next;
+    });
   }, []);
 
   const handleDismiss = useCallback(() => {
@@ -188,6 +219,9 @@ export const App: React.FC = () => {
                   theme={theme}
                   onOpenSettings={() => setView('settings')}
                   onDismiss={handleDismiss}
+                  history={history}
+                  pinnedWords={pinnedWords}
+                  onTogglePin={togglePin}
                 />
               )}
             </AnimatePresence>
