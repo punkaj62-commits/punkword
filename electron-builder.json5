@@ -12,8 +12,11 @@
   "mac": {
     "category": "public.app-category.reference",
     "target": ["dmg", "zip"],
-    "hardenedRuntime": true,
-    "gatekeeperAssess": false
+    "hardenedRuntime": false,
+    "gatekeeperAssess": false,
+    "extendInfo": {
+      "NSAppleEventsUsageDescription": "PunkWord needs Automation access to copy your highlighted word from the active app when you press the lookup shortcut."
+    }
   },
   "win": {
     "target": ["nsis"]
