@@ -21,7 +21,7 @@ let isQuitting = false;
 
 const WINDOW_WIDTH = 388;
 const DEFAULT_HEIGHT = 460;
-const MIN_HEIGHT = 220;
+const MIN_HEIGHT = 155;
 const MAX_HEIGHT = 540;
 
 function createTrayIcon(): Electron.NativeImage {
@@ -73,13 +73,16 @@ function showWindow(word?: string, nearCursor = true): void {
   mainWindow.focus();
   if (word) {
     mainWindow.webContents.send('punkword:lookup', word);
+  } else if (word === '') {
+    mainWindow.webContents.send('punkword:clear');
   }
 }
 
 function hideWindow(): void {
   if (mainWindow && mainWindow.isVisible()) {
+    const wasFocused = mainWindow.isFocused();
     mainWindow.hide();
-    if (process.platform === 'darwin') {
+    if (process.platform === 'darwin' && wasFocused) {
       app.hide();
     }
   }
@@ -94,11 +97,16 @@ function registerGlobalHotkey(accelerator: string): boolean {
       if (process.platform === 'darwin' && !systemPreferences.isTrustedAccessibilityClient(false)) {
         systemPreferences.isTrustedAccessibilityClient(true);
       }
+      // Ensure PunkWord isn't stealing focus from the target app before capture
+      if (mainWindow?.isVisible()) {
+        hideWindow();
+        await new Promise((r) => setTimeout(r, 40));
+      }
       const selected = await captureSelectedText();
       if (selected) {
         showWindow(selected, true);
       } else {
-        showWindow(undefined, true);
+        showWindow('', true);
       }
     });
     if (ok) {
@@ -169,7 +177,7 @@ function createWindow(): void {
     skipTaskbar: true,
     show: false,
     hasShadow: false,
-    vibrancy: process.platform === 'darwin' ? 'hud' : undefined,
+    backgroundColor: '#00000000',
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
