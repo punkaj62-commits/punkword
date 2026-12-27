@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Search, Settings, Volume2, WifiOff, X } from 'lucide-react';
+import { Check, Copy, Search, Settings, Star, Volume2, WifiOff, X } from 'lucide-react';
 import type { Dialect, DictionaryResult } from '../types/dictionary';
 import type { ThemeTokens } from '../themes/themes';
 import { DialectToggle } from './DialectToggle';
@@ -18,6 +18,9 @@ interface LookupCardProps {
   theme: ThemeTokens;
   onOpenSettings: () => void;
   onDismiss: () => void;
+  history: string[];
+  pinnedWords: string[];
+  onTogglePin: (word: string) => void;
 }
 
 export const LookupCard: React.FC<LookupCardProps> = ({
@@ -32,11 +35,16 @@ export const LookupCard: React.FC<LookupCardProps> = ({
   suggestions,
   theme,
   onOpenSettings,
-  onDismiss
+  onDismiss,
+  history,
+  pinnedWords,
+  onTogglePin
 }) => {
   const inputRef = useRef<HTMLInputElement>(null);
   const preloadedAudioRef = useRef<HTMLAudioElement | null>(null);
   const [focused, setFocused] = useState(false);
+  const [copiedDef, setCopiedDef] = useState(false);
+  const [historyIdx, setHistoryIdx] = useState(-1);
 
   useEffect(() => {
     inputRef.current?.focus();
@@ -90,8 +98,43 @@ export const LookupCard: React.FC<LookupCardProps> = ({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (query.trim()) {
+      setHistoryIdx(-1);
       onSearch(query.trim());
     }
+  };
+
+  const handleInputKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (history.length === 0) return;
+    if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      const nextIdx = Math.min(historyIdx + 1, history.length - 1);
+      setHistoryIdx(nextIdx);
+      const word = history[nextIdx];
+      onQueryChange(word);
+      onSearch(word);
+    } else if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      if (historyIdx <= 0) {
+        setHistoryIdx(-1);
+        onQueryChange('');
+      } else {
+        const nextIdx = historyIdx - 1;
+        setHistoryIdx(nextIdx);
+        const word = history[nextIdx];
+        onQueryChange(word);
+        onSearch(word);
+      }
+    }
+  };
+
+  const copyDefinition = () => {
+    if (!activeData) return;
+    const firstMeaning = activeData.meanings[0];
+    const firstDef = firstMeaning?.definitions[0]?.definition ?? '';
+    const payload = `${activeData.word} ${activeData.phonetic ? `(${activeData.phonetic}) ` : ''}— ${firstDef}`;
+    navigator.clipboard?.writeText(payload).catch(() => {});
+    setCopiedDef(true);
+    setTimeout(() => setCopiedDef(false), 1500);
   };
 
   return (
@@ -113,10 +156,14 @@ export const LookupCard: React.FC<LookupCardProps> = ({
           ref={inputRef}
           type="text"
           value={query}
-          onChange={(e) => onQueryChange(e.target.value)}
+          onChange={(e) => {
+            setHistoryIdx(-1);
+            onQueryChange(e.target.value);
+          }}
+          onKeyDown={handleInputKeyDown}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
-          placeholder="Type any word…"
+          placeholder="Type any word… (↑↓ history)"
           className={`w-full bg-transparent text-sm font-medium focus:outline-none select-text ${theme.textPrimary} placeholder:text-slate-400/60`}
         />
         <div className="flex items-center gap-1 shrink-0">
@@ -189,13 +236,37 @@ export const LookupCard: React.FC<LookupCardProps> = ({
         )}
 
         {!loading && !error && !activeData && (
-          <div className="py-6 text-center space-y-1.5">
-            <p className={`text-xs font-medium ${theme.textSecondary}`}>
-              Highlight any word in any app and press your shortcut
-            </p>
-            <p className={`text-[11px] ${theme.textMuted}`}>
-              Or type a word above and press Enter.
-            </p>
+          <div className="py-5 text-center space-y-2.5">
+            <div className="space-y-1">
+              <p className={`text-xs font-medium ${theme.textSecondary}`}>
+                Highlight any word in any app and press your shortcut
+              </p>
+              <p className={`text-[11px] ${theme.textMuted}`}>
+                Or type a word above and press Enter.
+              </p>
+            </div>
+            {pinnedWords.length > 0 && (
+              <div className="pt-1 space-y-1.5">
+                <span className={`text-[10px] font-semibold uppercase tracking-wider ${theme.textMuted}`}>
+                  Saved Words
+                </span>
+                <div className="flex flex-wrap justify-center gap-1.5">
+                  {pinnedWords.map((w) => (
+                    <button
+                      key={w}
+                      type="button"
+                      onClick={() => {
+                        onQueryChange(w);
+                        onSearch(w);
+                      }}
+                      className={`px-2.5 py-0.5 rounded-full text-[11px] border transition-colors ${theme.chipBg} ${theme.chipHoverBg}`}
+                    >
+                      ★ {w}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         )}
 
@@ -225,6 +296,31 @@ export const LookupCard: React.FC<LookupCardProps> = ({
                       className={`p-1 rounded-full ${theme.accentBg} ${theme.accent} hover:scale-105 active:scale-95 transition-transform`}
                     >
                       <Volume2 className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={copyDefinition}
+                      title="Copy definition"
+                      className={`p-1 rounded-full hover:bg-white/10 transition-colors ${theme.textMuted}`}
+                    >
+                      {copiedDef ? (
+                        <Check className="w-3.5 h-3.5 text-emerald-400" />
+                      ) : (
+                        <Copy className="w-3.5 h-3.5" />
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onTogglePin(activeData.word)}
+                      title={pinnedWords.includes(activeData.word) ? 'Unpin word' : 'Save word'}
+                      className={`p-1 rounded-full hover:bg-white/10 transition-colors ${
+                        pinnedWords.includes(activeData.word) ? 'text-amber-300' : theme.textMuted
+                      }`}
+                    >
+                      <Star
+                        className="w-3.5 h-3.5"
+                        fill={pinnedWords.includes(activeData.word) ? 'currentColor' : 'none'}
+                      />
                     </button>
                   </div>
                   {activeData.phonetic && (
