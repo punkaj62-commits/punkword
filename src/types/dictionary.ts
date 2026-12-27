@@ -58,6 +58,7 @@ declare global {
       getPlatform: () => NodeJS.Platform;
       getClipboardText: () => Promise<string>;
       onLookupWord: (callback: (word: string) => void) => () => void;
+      onClear: (callback: () => void) => () => void;
       onOpenSettings: (callback: () => void) => () => void;
       onDialectChanged: (callback: (dialect: Dialect) => void) => () => void;
     };
