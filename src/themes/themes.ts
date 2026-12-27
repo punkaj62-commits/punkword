@@ -28,7 +28,7 @@ export const THEMES: Record<ThemeId, ThemeTokens> = {
     name: 'Obsidian Glass',
     description: 'Smoked glass with electric cyan & violet rim glow',
     isLight: false,
-    surface: 'rgba(13, 16, 23, 0.78)',
+    surface: 'rgba(13, 16, 23, 0.88)',
     border: 'rgba(255, 255, 255, 0.14)',
     textPrimary: 'text-slate-50',
     textSecondary: 'text-slate-300',
