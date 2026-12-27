@@ -79,6 +79,9 @@ function showWindow(word?: string, nearCursor = true): void {
 function hideWindow(): void {
   if (mainWindow && mainWindow.isVisible()) {
     mainWindow.hide();
+    if (process.platform === 'darwin') {
+      app.hide();
+    }
   }
 }
 
