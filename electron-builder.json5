@@ -10,6 +10,7 @@
     "dist-electron/**/*"
   ],
   "mac": {
+    "icon": "build/icon.icns",
     "category": "public.app-category.reference",
     "target": ["dmg", "zip"],
     "hardenedRuntime": false,
@@ -19,9 +20,11 @@
     }
   },
   "win": {
+    "icon": "build/icon.ico",
     "target": ["nsis"]
   },
   "linux": {
+    "icon": "build/icon.png",
     "target": ["AppImage", "deb"],
     "category": "Office"
   },
