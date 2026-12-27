@@ -191,12 +191,11 @@ function tryMacAXSelectedText(): string {
  * process (no osascript/System Events subprocess), releasing held Ctrl/Option
  * modifiers first so apps like MS Word never see Ctrl+Cmd+C.
  */
-async function macNativeCmdC(): Promise<boolean> {
+async function macNativeCmdC(tap: number): Promise<boolean> {
   const mac = getMacFFI();
   if (!mac) return false;
 
   const kCGEventSourceStatePrivate = -1;
-  const kCGHIDEventTap = 0;
   const kCGEventFlagMaskCommand = 0x100000;
 
   let src: unknown = null;
@@ -207,21 +206,21 @@ async function macNativeCmdC(): Promise<boolean> {
       const ev = mac.CGEventCreateKeyboardEvent(src, keyCode, down);
       if (!ev) return;
       mac.CGEventSetFlags(ev, flags);
-      mac.CGEventPost(kCGHIDEventTap, ev);
+      mac.CGEventPost(tap, ev);
       mac.CFRelease(ev);
     };
 
-    // Release potentially held shortcut keys (Ctrl=59/62, Option=58/61, W=13)
-    for (const kc of [13, 59, 62, 58, 61]) {
-      postKey(kc, false, 0);
+    if (tap === 0) {
+      // On HID tap, release potentially held shortcut modifiers first
+      for (const kc of [13, 59, 62, 58, 61]) {
+        postKey(kc, false, 0);
+      }
+      await sleep(30);
     }
-    await sleep(25);
 
-    // Send clean Cmd (55) + C (8)
-    postKey(55, true, kCGEventFlagMaskCommand);
+    // Send pure Cmd+C (on Session tap=1, flags override physical Control key in Chrome)
     postKey(8, true, kCGEventFlagMaskCommand);
     postKey(8, false, kCGEventFlagMaskCommand);
-    postKey(55, false, 0);
     return true;
   } catch {
     return false;
@@ -230,9 +229,10 @@ async function macNativeCmdC(): Promise<boolean> {
   }
 }
 
-async function simulateCopyCommand(): Promise<void> {
+async function simulateCopyCommand(attempt = 1): Promise<void> {
   if (process.platform === 'darwin') {
-    const sent = await macNativeCmdC();
+    const tap = attempt === 1 ? 1 : 0; // Attempt 1: kCGSessionEventTap, Attempt 2: kCGHIDEventTap
+    const sent = await macNativeCmdC(tap);
     if (!sent) {
       await sleep(120);
       await new Promise<void>((resolve) => {
@@ -304,16 +304,29 @@ export async function captureSelectedText(): Promise<string> {
 
     clipboard.writeText(sentinel);
     touchedClipboard = true;
-    await simulateCopyCommand();
+    await simulateCopyCommand(1);
 
-    // Poll clipboard every 25ms (up to 600ms) so slower apps (like MS Word) never miss
+    // Poll clipboard every 25ms (up to 250ms) for fast Session-tap copy
     let captured = '';
-    for (let i = 0; i < 24; i++) {
+    for (let i = 0; i < 10; i++) {
       await sleep(25);
       const current = clipboard.readText().trim();
       if (current && current !== sentinel) {
         captured = current;
         break;
+      }
+    }
+
+    // Retry once via HID tap (after fingers have lifted) if Chrome/app didn't copy yet
+    if (!captured && process.platform === 'darwin') {
+      await simulateCopyCommand(2);
+      for (let i = 0; i < 12; i++) {
+        await sleep(25);
+        const current = clipboard.readText().trim();
+        if (current && current !== sentinel) {
+          captured = current;
+          break;
+        }
       }
     }
 
