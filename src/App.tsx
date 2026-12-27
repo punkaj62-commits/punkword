@@ -67,6 +67,13 @@ export const App: React.FC = () => {
     const unsubLookup = window.punkword?.onLookupWord((word) => {
       handleSearch(word);
     });
+    const unsubClear = window.punkword?.onClear(() => {
+      setView('lookup');
+      setQuery('');
+      setResult(null);
+      setError(null);
+      setSuggestions([]);
+    });
     const unsubSettings = window.punkword?.onOpenSettings(() => {
       setView('settings');
     });
@@ -77,6 +84,7 @@ export const App: React.FC = () => {
 
     return () => {
       unsubLookup?.();
+      unsubClear?.();
       unsubSettings?.();
       unsubDialect?.();
     };
