@@ -37,10 +37,19 @@ export async function captureSelectedText(): Promise<string> {
   try {
     clipboard.writeText(sentinel);
     await simulateCopyCommand();
-    await sleep(95);
 
-    const captured = clipboard.readText().trim();
-    if (!captured || captured === sentinel) {
+    // Poll clipboard every 30ms (up to 450ms) so slower apps/osascript never miss
+    let captured = '';
+    for (let i = 0; i < 15; i++) {
+      await sleep(30);
+      const current = clipboard.readText().trim();
+      if (current && current !== sentinel) {
+        captured = current;
+        break;
+      }
+    }
+
+    if (!captured) {
       return '';
     }
 
