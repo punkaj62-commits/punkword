@@ -1,0 +1,16 @@
+{
+  "name": "PunkWord",
+  "short_name": "PunkWord",
+  "description": "Free US & British English Dictionary",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0d1017",
+  "theme_color": "#0d1017",
+  "icons": [
+    {
+      "src": "./gpay-qr.jpg",
+      "sizes": "192x192",
+      "type": "image/jpeg"
+    }
+  ]
+}

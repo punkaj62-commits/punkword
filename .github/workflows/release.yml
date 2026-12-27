@@ -1,0 +1,46 @@
+name: Build & Release PunkWord Installers
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        os: [macos-latest, windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - run: npm install
+
+      - name: Build macOS (.dmg)
+        if: matrix.os == 'macos-latest'
+        run: npm run package:mac
+
+      - name: Build Windows (.exe)
+        if: matrix.os == 'windows-latest'
+        run: npm run package:win
+
+      - name: Build Linux (.AppImage & .deb)
+        if: matrix.os == 'ubuntu-latest'
+        run: npm run package:linux
+
+      - name: Upload to GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            release/*.dmg
+            release/*.exe
+            release/*.AppImage
+            release/*.deb
