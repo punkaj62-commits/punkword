@@ -9,6 +9,9 @@
     "dist/**/*",
     "dist-electron/**/*"
   ],
+  "asarUnpack": [
+    "node_modules/koffi/**/*"
+  ],
   "mac": {
     "icon": "build/icon.icns",
     "category": "public.app-category.reference",
