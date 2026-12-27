@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "PunkWord — Ultra-fast, cross-platform US & UK English desktop dictionary utility",
   "main": "dist-electron/main.js",
-  "author": "Pankaj (Punk)",
+  "author": "Pankaj Naringrekar <punkaj62@gmail.com>",
   "license": "MIT",
   "scripts": {
     "dev": "concurrently -k \"vite\" \"wait-on http://localhost:5173 && tsc -p tsconfig.main.json && electron .\"",
