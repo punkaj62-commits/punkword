@@ -1,4 +1,5 @@
 import type { DialectData, DictionaryResult, MeaningGroup } from '../types/dictionary';
+import { OFFLINE_CORE } from '../data/coreDictionary';
 
 const DB_NAME = 'punkword_cache_v1';
 const STORE_NAME = 'entries';
@@ -239,28 +240,38 @@ export async function lookupWord(rawInput: string): Promise<DictionaryResult> {
   const usVariant = UK_TO_US[clean] || clean;
   const ukVariant = US_TO_UK[clean] || clean;
 
-  const [primaryEntries, altEntries] = await Promise.all([
-    fetchRawWord(usVariant),
-    ukVariant !== usVariant ? fetchRawWord(ukVariant) : Promise.resolve(null)
-  ]);
+  try {
+    const [primaryEntries, altEntries] = await Promise.all([
+      fetchRawWord(usVariant),
+      ukVariant !== usVariant ? fetchRawWord(ukVariant) : Promise.resolve(null)
+    ]);
 
-  const baseEntries = primaryEntries || altEntries;
-  if (!baseEntries) {
-    const suggestions = await getSpellingSuggestions(clean);
-    throw new WordNotFoundError(clean, suggestions);
+    const baseEntries = primaryEntries || altEntries;
+    if (!baseEntries) {
+      if (OFFLINE_CORE[clean]) {
+        return OFFLINE_CORE[clean];
+      }
+      const suggestions = await getSpellingSuggestions(clean);
+      throw new WordNotFoundError(clean, suggestions);
+    }
+
+    const usData = extractDialectData(primaryEntries || baseEntries, 'US', usVariant);
+    const ukData = extractDialectData(altEntries || baseEntries, 'UK', ukVariant);
+
+    const result: DictionaryResult = {
+      query: clean,
+      us: usData,
+      uk: ukData,
+      source: 'network',
+      cachedAt: Date.now()
+    };
+
+    await saveToCache(result);
+    return result;
+  } catch (err) {
+    if (OFFLINE_CORE[clean]) {
+      return OFFLINE_CORE[clean];
+    }
+    throw err;
   }
-
-  const usData = extractDialectData(primaryEntries || baseEntries, 'US', usVariant);
-  const ukData = extractDialectData(altEntries || baseEntries, 'UK', ukVariant);
-
-  const result: DictionaryResult = {
-    query: clean,
-    us: usData,
-    uk: ukData,
-    source: 'network',
-    cachedAt: Date.now()
-  };
-
-  await saveToCache(result);
-  return result;
 }
