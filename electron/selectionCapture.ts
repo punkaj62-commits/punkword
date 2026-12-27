@@ -36,6 +36,8 @@ export async function captureSelectedText(): Promise<string> {
 
   try {
     clipboard.writeText(sentinel);
+    // Brief settle so user's shortcut modifier keys (Ctrl+Cmd) release before Cmd+C
+    await sleep(70);
     await simulateCopyCommand();
 
     // Poll clipboard every 30ms (up to 450ms) so slower apps/osascript never miss
