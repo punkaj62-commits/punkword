@@ -9,6 +9,7 @@ export interface PunkWordAPI {
   getPlatform: () => NodeJS.Platform;
   getClipboardText: () => Promise<string>;
   onLookupWord: (callback: (word: string) => void) => () => void;
+  onClear: (callback: () => void) => () => void;
   onOpenSettings: (callback: () => void) => () => void;
   onDialectChanged: (callback: (dialect: Dialect) => void) => () => void;
 }
@@ -24,6 +25,11 @@ const api: PunkWordAPI = {
     const listener = (_: Electron.IpcRendererEvent, word: string) => callback(word);
     ipcRenderer.on('punkword:lookup', listener);
     return () => ipcRenderer.removeListener('punkword:lookup', listener);
+  },
+  onClear: (callback) => {
+    const listener = () => callback();
+    ipcRenderer.on('punkword:clear', listener);
+    return () => ipcRenderer.removeListener('punkword:clear', listener);
   },
   onOpenSettings: (callback) => {
     const listener = () => callback();
